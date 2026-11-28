@@ -3,7 +3,9 @@ module.exports = async (req, res) => {
   if (require('./_lib').cors(req, res)) return;
   try {
     const me = L.verify(req);
-    if (!me || (me.role !== 'teacher' && me.role !== 'admin')) return L.json(res, 403, { error: 'forbidden' });
+    if (!me) return L.json(res, 403, { error: 'forbidden' });
+    const isStaff = me.role === 'teacher' || me.role === 'admin';
+    if (!isStaff && !(me.role === 'student' && req.method === 'POST' && String(req.headers['x-file-type'] || '') === 'application/pdf')) return L.json(res, 403, { error: 'forbidden' });
     if (req.method === 'DELETE') {
       if (me.role !== 'admin') return L.json(res, 403, { error: 'forbidden' });
       const id = String(req.query.id || '');
