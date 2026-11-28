@@ -14,8 +14,10 @@ const sign = (payload) => {
 };
 function verify(req) {
   const h = req.headers['authorization'] || '';
-  const t = h.startsWith('Bearer ') ? h.slice(7) : '';
-  const [body, sig] = t.split('.');
+  return verifyStr(h.startsWith('Bearer ') ? h.slice(7) : '');
+}
+function verifyStr(t) {
+  const [body, sig] = String(t || '').split('.');
   if (!body || !sig) return null;
   const good = crypto.createHmac('sha256', SECRET()).update(body).digest('base64url');
   if (!safeEq(sig, good)) return null;
@@ -73,4 +75,4 @@ async function listCol(col) {
   } while (cursor);
   return out;
 }
-module.exports = { cors, sign, verify, safeEq, json, readJson, readRaw, PATH_RE, COL_RE, readDoc, writeDoc, listCol, put, list, del };
+module.exports = { cors, sign, verify, verifyStr, safeEq, json, readJson, readRaw, PATH_RE, COL_RE, readDoc, writeDoc, listCol, put, list, del };
