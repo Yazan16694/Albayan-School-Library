@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    { "source": "/_blob/d8e87b445aedf2eda16b14e8b14ecc5c", "destination": "/files/d8e87b445aedf2eda16b14e8b14ecc5c.pdf" },
+    { "source": "/_blob/f97d0c4f61d621bb11f0769130d20521", "destination": "/files/f97d0c4f61d621bb11f0769130d20521.pdf" },
+    { "source": "/_blob/4164760ba46b42056c5abbe2eacce227", "destination": "/files/4164760ba46b42056c5abbe2eacce227.pdf" },
+    { "source": "/_blob/:id", "destination": "/api/blob?id=:id" }
+  ],
+  "headers": [
+    { "source": "/api/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }
+  ]
+}

@@ -4,6 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مكتبة البيان الرقمية</title>
+<script id="bayan-standalone">
+/* Al-Bayan standalone layer: replaces the Claude runtime (db / user / assets) with this site's own API */
+(()=>{if(window.claude&&window.claude.use)return;
+const K="bayan_session",U="bayan_uid",ls={g(k){try{return localStorage.getItem(k)}catch(e){return null}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}},d(k){try{localStorage.removeItem(k)}catch(e){}}};
+let uid=ls.g(U);if(!uid||uid.length<8){uid=((crypto.randomUUID&&crypto.randomUUID())||(Date.now().toString(36)+Math.random().toString(36).slice(2))).replace(/[^A-Za-z0-9_-]/g,"").slice(0,40);if(uid.length<8)uid+="u1234567";ls.s(U,uid)}
+let ses=null;try{ses=JSON.parse(ls.g(K)||"null")}catch(e){}if(ses&&(!ses.token||!ses.exp||ses.exp<Date.now()))ses=null;
+const hdr=h=>{h=h||{};if(ses)h.Authorization="Bearer "+ses.token;return h};
+async function api(path,opt){opt=opt||{};opt.headers=hdr(opt.headers);const r=await fetch(path,opt);let j={};try{j=await r.json()}catch(e){}
+ if(r.status==401&&ses){ls.d(K);ses=null}if(!r.ok){const e=new Error(j.error||"http");e.code=j.error==="quota_exceeded"||r.status==413?"quota_exceeded":j.error||"http";throw e}return j}
+const ls_=new Set();
+async function refresh(l){try{const r=await api("/api/db?col="+l.name);let docs=r.docs.map(d=>({id:d.id,data:()=>d.data}));if(l.ord){const f=l.ord[0],dn=l.ord[1]=="desc";docs.sort((a,b)=>{const x=+(a.data()[f]||0),y=+(b.data()[f]||0);return dn?y-x:x-y})}l.cb({docs})}catch(e){l.err&&l.err(e)}}
+const refreshAll=()=>ls_.forEach(refresh);
+setInterval(()=>{if(!document.hidden)refreshAll()},30000);
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function docRef(path){return{
+ async get(){const r=await api("/api/db?path="+encodeURIComponent(path));return{exists:!!r.exists,data:()=>r.exists?r.data:undefined}},
+ async set(data){await api("/api/db",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"set",path,data})});refreshAll()},
+ async delete(){await api("/api/db",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"delete",path})});refreshAll()}}}
+function colRef(name,ord){return{
+ orderBy(f,d){return colRef(name,[f,d||"asc"])},
+ onSnapshot(cb,err){const l={name,ord,cb,err};ls_.add(l);refresh(l);return()=>ls_.delete(l)},
+ doc(id){return docRef(name+"/"+id)},
+ async add(data){const id=rid();await docRef(name+"/"+id).set(data);return docRef(name+"/"+id)}}}
+const DB={collection:colRef,doc:docRef};
+const USER={async id(){return ses?ses.uid:null},async canEdit(){return !!ses&&ses.role=="admin"},async can(){return !!ses}};
+const ASSETS={async upload(f){if(f.size>4200000){const e=new Error("too_big");e.code="too_big";throw e}
+ const r=await api("/api/upload",{method:"POST",headers:{"X-File-Type":f.type||"application/octet-stream","Content-Type":"application/octet-stream"},body:f});return r},
+ async delete(id){await api("/api/upload?id="+encodeURIComponent(id),{method:"DELETE"})}};
+window.claude={use:async n=>n=="db"?DB:n=="user"?USER:n=="assets"?(ses&&(ses.role=="teacher"||ses.role=="admin")?ASSETS:null):null};
+/* login button */
+const T={ar:{b:"🔑 دخول المعلمين",h:"أدخل رمز الدخول",p:"رمز الدخول",go:"دخول",bad:"الرمز غير صحيح",out:"خروج",sure:"تسجيل الخروج؟",r:{admin:"المدير",teacher:"معلم/ة",student:"طالب/ة"},x:"إغلاق"},
+ he:{b:"🔑 כניסת מורים",h:"הזינו קוד כניסה",p:"קוד כניסה",go:"כניסה",bad:"הקוד שגוי",out:"יציאה",sure:"להתנתק?",r:{admin:"מנהל",teacher:"מורה",student:"תלמיד/ה"},x:"סגירה"},
+ en:{b:"🔑 Teacher login",h:"Enter your access code",p:"Access code",go:"Log in",bad:"Incorrect code",out:"Log out",sure:"Log out?",r:{admin:"Admin",teacher:"Teacher",student:"Student"},x:"Close"}};
+const lg=()=>{try{const e=typeof eff=="function"?eff():"ar";return T[e]?e:"ar"}catch(e){return"ar"}};
+function boot(){const st=document.createElement("style");st.textContent="#bLogin{position:fixed;left:10px;bottom:10px;z-index:40;border:0;border-radius:999px;padding:8px 14px;font:600 14px/1 inherit;font-family:inherit;background:var(--paper,#fff);color:var(--ink,#2a1a1f);box-shadow:0 2px 10px rgba(0,0,0,.25);opacity:.75;cursor:pointer}#bLogin:hover{opacity:1}#bLm{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}#bLm[hidden]{display:none}#bLm form{background:var(--paper,#fff);color:var(--ink,#2a1a1f);border-radius:16px;padding:22px;width:min(92vw,340px);box-shadow:0 10px 40px rgba(0,0,0,.4);display:grid;gap:12px}#bLm input{font:inherit;padding:12px;border-radius:10px;border:2px solid #c9b79a;background:transparent;color:inherit;direction:ltr;text-align:center;font-size:18px}#bLm button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;cursor:pointer}#bLm .go{background:var(--wine,#8B1A33);color:#fff}#bLm .no{background:transparent;color:inherit;opacity:.7}#bLe{color:#c0392b;min-height:1.2em;font-size:14px}";document.head.appendChild(st);
+ const b=document.createElement("button");b.id="bLogin";b.type="button";document.body.appendChild(b);
+ const m=document.createElement("div");m.id="bLm";m.hidden=true;m.innerHTML='<form><b id="bLh"></b><input id="bLi" type="password" autocomplete="off" inputmode="text"><div id="bLe"></div><button class="go" id="bLg" type="submit"></button><button class="no" id="bLx" type="button"></button></form>';document.body.appendChild(m);
+ const $=i=>document.getElementById(i);
+ const paint=()=>{const t=T[lg()];const s=ses?("👤 "+t.r[ses.role]+" · "+t.out):t.b;if(b.textContent!==s)b.textContent=s;$("bLh").textContent=t.h;$("bLi").placeholder=t.p;$("bLg").textContent=t.go;$("bLx").textContent=t.x;m.dir=document.documentElement.dir||"rtl"};paint();setInterval(paint,1200);
+ const close=()=>{m.hidden=true;$("bLe").textContent="";$("bLi").value=""};
+ b.onclick=()=>{if(ses){if(confirm(T[lg()].sure)){ls.d(K);location.reload()}return}paint();m.hidden=false;setTimeout(()=>$("bLi").focus(),50)};
+ $("bLx").onclick=close;m.addEventListener("click",e=>{if(e.target===m)close()});addEventListener("keydown",e=>{if(e.key=="Escape"&&!m.hidden)close()});
+ m.querySelector("form").addEventListener("submit",async e=>{e.preventDefault();const code=$("bLi").value.trim();if(!code)return;$("bLg").disabled=true;
+  try{const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,uid})});const j=await r.json();
+   if(!r.ok){$("bLe").textContent=T[lg()].bad}else{ls.s(K,JSON.stringify({token:j.token,role:j.role,uid:j.uid,exp:j.exp}));location.reload()}}catch(x){$("bLe").textContent=T[lg()].bad}$("bLg").disabled=false})}
+if(document.readyState=="loading")addEventListener("DOMContentLoaded",boot);else boot()})();
+</script>
+
 <meta property="og:type" content="website">
 <meta property="og:title" content="مكتبة البيان الرقمية · הספרייה הדיגיטלית אלביאן">
 <meta property="og:description" content="مكتبة مدرسة البيان الرقمية: جولة مصوّرة وقصص وكتب لكل الصفوف.">
