@@ -1,5 +1,6 @@
 const L = require('./_lib');
 module.exports = async (req, res) => {
+  if (require('./_lib').cors(req, res)) return;
   try {
     const me = L.verify(req);
     if (!me || (me.role !== 'teacher' && me.role !== 'admin')) return L.json(res, 403, { error: 'forbidden' });

@@ -25,6 +25,14 @@ function verify(req) {
     return p; // {role, uid, exp}
   } catch (e) { return null; }
 }
+const cors = (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-File-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Max-Age', '86400');
+  if (req.method === 'OPTIONS') { res.statusCode = 204; res.end(); return true; }
+  return false;
+};
 const json = (res, code, obj) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(obj)); };
 async function readJson(req, max = 1000000) {
   if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
@@ -65,4 +73,4 @@ async function listCol(col) {
   } while (cursor);
   return out;
 }
-module.exports = { sign, verify, safeEq, json, readJson, readRaw, PATH_RE, COL_RE, readDoc, writeDoc, listCol, put, list, del };
+module.exports = { cors, sign, verify, safeEq, json, readJson, readRaw, PATH_RE, COL_RE, readDoc, writeDoc, listCol, put, list, del };

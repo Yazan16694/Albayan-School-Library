@@ -1,5 +1,6 @@
 const L = require('./_lib');
 module.exports = async (req, res) => {
+  if (require('./_lib').cors(req, res)) return;
   const id = String(req.query.id || '');
   if (!/^[a-f0-9]{16,40}$/.test(id)) { res.statusCode = 404; return res.end('not found'); }
   try {

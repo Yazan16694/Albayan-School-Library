@@ -1,5 +1,6 @@
 const { sign, safeEq, json, readJson } = require('./_lib');
 module.exports = async (req, res) => {
+  if (require('./_lib').cors(req, res)) return;
   if (req.method !== 'POST') return json(res, 405, { error: 'method' });
   const b = await readJson(req);
   const code = String(b.code || '').trim();

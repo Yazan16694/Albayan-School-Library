@@ -8,10 +8,11 @@
 /* Al-Bayan standalone layer: replaces the Claude runtime (db / user / assets) with this site's own API */
 (()=>{if(window.claude&&window.claude.use)return;
 const K="bayan_session",U="bayan_uid",ls={g(k){try{return localStorage.getItem(k)}catch(e){return null}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}},d(k){try{localStorage.removeItem(k)}catch(e){}}};
+const API=window.BAYAN_API!==undefined?window.BAYAN_API:(/(^|\.)(vercel\.app|localhost)$/.test(location.hostname)?"":"https://albayan-library.vercel.app");window.BAYAN_API=API;
 let uid=ls.g(U);if(!uid||uid.length<8){uid=((crypto.randomUUID&&crypto.randomUUID())||(Date.now().toString(36)+Math.random().toString(36).slice(2))).replace(/[^A-Za-z0-9_-]/g,"").slice(0,40);if(uid.length<8)uid+="u1234567";ls.s(U,uid)}
 let ses=null;try{ses=JSON.parse(ls.g(K)||"null")}catch(e){}if(ses&&(!ses.token||!ses.exp||ses.exp<Date.now()))ses=null;
 const hdr=h=>{h=h||{};if(ses)h.Authorization="Bearer "+ses.token;return h};
-async function api(path,opt){opt=opt||{};opt.headers=hdr(opt.headers);const r=await fetch(path,opt);let j={};try{j=await r.json()}catch(e){}
+async function api(path,opt){opt=opt||{};opt.headers=hdr(opt.headers);const r=await fetch(API+path,opt);let j={};try{j=await r.json()}catch(e){}
  if(r.status==401&&ses){ls.d(K);ses=null}if(!r.ok){const e=new Error(j.error||"http");e.code=j.error==="quota_exceeded"||r.status==413?"quota_exceeded":j.error||"http";throw e}return j}
 const ls_=new Set();
 async function refresh(l){try{const r=await api("/api/db?col="+l.name);let docs=r.docs.map(d=>({id:d.id,data:()=>d.data}));if(l.ord){const f=l.ord[0],dn=l.ord[1]=="desc";docs.sort((a,b)=>{const x=+(a.data()[f]||0),y=+(b.data()[f]||0);return dn?y-x:x-y})}l.cb({docs})}catch(e){l.err&&l.err(e)}}
@@ -47,7 +48,7 @@ function boot(){const st=document.createElement("style");st.textContent="#bLogin
  b.onclick=()=>{if(ses){if(confirm(T[lg()].sure)){ls.d(K);location.reload()}return}paint();m.hidden=false;setTimeout(()=>$("bLi").focus(),50)};
  $("bLx").onclick=close;m.addEventListener("click",e=>{if(e.target===m)close()});addEventListener("keydown",e=>{if(e.key=="Escape"&&!m.hidden)close()});
  m.querySelector("form").addEventListener("submit",async e=>{e.preventDefault();const code=$("bLi").value.trim();if(!code)return;$("bLg").disabled=true;
-  try{const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,uid})});const j=await r.json();
+  try{const r=await fetch(API+"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,uid})});const j=await r.json();
    if(!r.ok){$("bLe").textContent=T[lg()].bad}else{ls.s(K,JSON.stringify({token:j.token,role:j.role,uid:j.uid,exp:j.exp}));location.reload()}}catch(x){$("bLe").textContent=T[lg()].bad}$("bLg").disabled=false})}
 if(document.readyState=="loading")addEventListener("DOMContentLoaded",boot);else boot()})();
 </script>
@@ -309,11 +310,12 @@ const PDFV={doc:null,n:1,tk:0,lib:null};
 const PDFTX={ar:["جارٍ فتح الكتاب…","فتح في تبويب جديد","تعذّر عرض الكتاب هنا"],he:["הספר נפתח…","פתיחה בלשונית חדשה","לא ניתן להציג כאן"],en:["Opening the book…","Open in a new tab","Could not show the book here"]};
 const loadPdfJs=()=>PDFV.lib||(PDFV.lib=new Promise((ok,no)=>{const V="3.11.174",B="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/"+V+"/";const sc=document.createElement("script");sc.src=B+"pdf.min.js";sc.onload=async()=>{try{const w=await (await fetch(B+"pdf.worker.min.js")).text();pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([w],{type:"text/javascript"}));ok(pdfjsLib)}catch(e){no(e)}};sc.onerror=no;document.head.appendChild(sc)}));
 async function pdfShow(n){const d=PDFV.doc;if(!d)return;n=Math.max(1,Math.min(d.numPages,n));PDFV.n=n;const tk=++PDFV.tk;$("#pdN").textContent=n+" / "+d.numPages;$("#pdP").disabled=n<=1;$("#pdX2").disabled=n>=d.numPages;const pg=await d.getPage(n);if(tk!=PDFV.tk)return;const v0=pg.getViewport({scale:1}),sc=Math.min((innerWidth*.94)/v0.width,(innerHeight*.76)/v0.height),dp=Math.min(devicePixelRatio||1,2),v=pg.getViewport({scale:sc*dp}),C=$("#pdC");C.width=v.width;C.height=v.height;C.style.width=v.width/dp+"px";C.style.height=v.height/dp+"px";await pg.render({canvasContext:C.getContext("2d"),viewport:v}).promise}
-async function openPdf(url,title){const L=PDFTX[window.BL||"ar"]||PDFTX.ar,P=$("#pdv");$("#pdT").textContent=title||"";$("#pdL").href=url;$("#pdL").textContent=L[1];$("#pdN").textContent=L[0];$("#pdC").width=$("#pdC").height=0;$("#pdP").disabled=$("#pdX2").disabled=true;P.hidden=false;PDFV.doc=null;
+const BU=u=>u&&u[0]=="/"?(window.BAYAN_API||"")+u:u;
+async function openPdf(url,title){url=BU(url);const L=PDFTX[window.BL||"ar"]||PDFTX.ar,P=$("#pdv");$("#pdT").textContent=title||"";$("#pdL").href=url;$("#pdL").textContent=L[1];$("#pdN").textContent=L[0];$("#pdC").width=$("#pdC").height=0;$("#pdP").disabled=$("#pdX2").disabled=true;P.hidden=false;PDFV.doc=null;
  try{const lib=await loadPdfJs();PDFV.doc=await lib.getDocument({url}).promise;await pdfShow(1)}catch(e){$("#pdN").textContent=L[2]}}
 $("#pdK").onclick=()=>{$("#pdv").hidden=true;PDFV.doc=null;PDFV.tk++};$("#pdP").onclick=()=>pdfShow(PDFV.n-1);$("#pdX2").onclick=()=>pdfShow(PDFV.n+1);
 addEventListener("keydown",e=>{if($("#pdv").hidden)return;if(e.key=="Escape")$("#pdK").click();else if(e.key=="ArrowLeft")pdfShow(PDFV.n+1);else if(e.key=="ArrowRight")pdfShow(PDFV.n-1)});
-$("#shelf").addEventListener("click",e=>{const a=e.target.closest("a.book[href^='/_blob/']");if(!a)return;e.preventDefault();openPdf(a.getAttribute("href"),a.getAttribute("aria-label")||a.textContent.trim())});
+$("#shelf").addEventListener("click",e=>{const a=e.target.closest("a.book[href*='/_blob/']");if(!a)return;e.preventDefault();openPdf(a.getAttribute("href"),a.getAttribute("aria-label")||a.textContent.trim())});
 
 const ad=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
 const QT={ar:["المصحف الشريف","مكية","مدنية","آية","سورة","تعذّر تحميل المصحف على هذا المتصفح"],he:["הקוראן","מכאית","מדינית","פסוקים","סורה","לא ניתן לטעון את הקוראן בדפדפן זה"],en:["The Holy Quran","Meccan","Medinan","verses","Surah","Could not load the Quran in this browser"]};
@@ -379,7 +381,7 @@ function route(){
     const shelf=$("#shelf");shelf.style.setProperty("--c",room.c);
     curK=room.id+"-"+g;curL=l;
     const card=(b,i)=>{const inner=`<span>${esc(b.t)}</span><small>${esc(b.a||"")}</small>`;
-      if(b.s&&b.u)return `<a class="book cb" href="${esc(b.u)}" target="_blank" rel="noopener" aria-label="${esc(b.t)}" style="--c:${room.c};background-image:url(data:image/jpeg;base64,${b.s});background-size:cover;background-position:center top;background-repeat:no-repeat"></a>`;if(b.s)return `<button type="button" class="book cb" data-i="${i}" aria-label="${esc(b.t)}" style="--c:${room.c};background-image:url(data:image/jpeg;base64,${b.s})"></button>`;if(b.p)return `<button type="button" class="book" data-i="${i}" style="--c:${room.c}">${inner}</button>`;return b.u?`<a class="book" href="${esc(b.u)}" target="_blank" rel="noopener" style="--c:${room.c}">${inner}</a>`:`<div class="book" style="--c:${room.c}">${inner}</div>`};
+      if(b.s&&b.u)return `<a class="book cb" href="${esc(BU(b.u))}" target="_blank" rel="noopener" aria-label="${esc(b.t)}" style="--c:${room.c};background-image:url(data:image/jpeg;base64,${b.s});background-size:cover;background-position:center top;background-repeat:no-repeat"></a>`;if(b.s)return `<button type="button" class="book cb" data-i="${i}" aria-label="${esc(b.t)}" style="--c:${room.c};background-image:url(data:image/jpeg;base64,${b.s})"></button>`;if(b.p)return `<button type="button" class="book" data-i="${i}" style="--c:${room.c}">${inner}</button>`;return b.u?`<a class="book" href="${esc(BU(b.u))}" target="_blank" rel="noopener" style="--c:${room.c}">${inner}</a>`:`<div class="book" style="--c:${room.c}">${inner}</div>`};
     const rows=Math.floor(list.length/5)+1;let html="";
     for(let r=0;r<rows;r++){let c="";for(let j=0;j<5;j++){const i=r*5+j;c+=i<list.length?card(list[i],i):`<div class="book empty" style="--c:${room.c}">${X.empty}</div>`}
       html+=`<div class="shelf${r*5>=list.length&&r>0?" nx":""}" style="--c:${room.c}">${c}</div>`}
@@ -534,7 +536,7 @@ const aRender=()=>{const t=aT(),e=eff();arv.dir=e=="en"?"ltr":"rtl";$("#arT").te
  const f=$("#arF");f.querySelector("[name=title]").placeholder=t.name;f.querySelector("[name=by]").placeholder=t.by;f.querySelector("[name=cat]").innerHTML=CK.map((k,i)=>`<option value="${k}">${t.cats[i]}</option>`).join("");f.querySelector("button").textContent=t.send;
  const L=$("#arL");if(!aDb){L.innerHTML=`<p class="vn">${aLoaded?t.nodb:t.load}</p>`;return}
  const q=aQ.toLowerCase(),list=aItems.filter(x=>(aFilt=="all"||x.cat==aFilt)&&(!q||((x.title||"")+" "+(x.by||"")).toLowerCase().includes(q)));
- L.innerHTML=list.length?list.map(x=>{const u="/_blob/"+esc(x.aid||""),ci=CK.indexOf(x.cat),th=/^image/.test(x.ct||"")?`<img src="${u}" loading="lazy" alt="">`:`<span class="ai">${aIcon(x.ct)}</span>`;
+ L.innerHTML=list.length?list.map(x=>{const u=BU("/_blob/"+esc(x.aid||"")),ci=CK.indexOf(x.cat),th=/^image/.test(x.ct||"")?`<img src="${u}" loading="lazy" alt="">`:`<span class="ai">${aIcon(x.ct)}</span>`;
   return `<div class="ac">${th}<b>${esc(x.title||"")}</b><small>${esc(x.by||"")} · ${ci<0?"":t.cats[ci]}</small><div><a class="a" href="${u}" target="_blank" rel="noopener">${t.open}</a>${aAs?`<button class="a" data-d="${esc(x.id)}" data-a="${esc(x.aid||"")}">${t.del}</button>`:""}</div></div>`}).join(""):`<p class="vn">${t.empty}</p>`};
 const aInit=async()=>{if(aReady)return;aReady=1;const c=window.claude;if(c&&c.use){try{aDb=await c.use("db")}catch(e){}try{aAs=await c.use("assets")}catch(e){}}
  aLoaded=1;if(!aDb){aRender();return}

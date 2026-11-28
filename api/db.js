@@ -1,5 +1,6 @@
 const L = require('./_lib');
 module.exports = async (req, res) => {
+  if (require('./_lib').cors(req, res)) return;
   try {
     const me = L.verify(req); // may be null
     if (req.method === 'GET' && req.query.path) {
