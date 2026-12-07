@@ -811,5 +811,13 @@ window.__bayan={go,openP,get cur(){return cur},setLang:l=>{lang=l;window.BL=l;bu
 })();
 
 </script>
+<script>/* touch-wall shim: some interactive-wall systems send pointer/touch/mouse up-down without a browser "click". Synthesize one if none arrives. */
+(function(){var down=null,clicked=0,dbg=location.search.indexOf("debug")>-1,box;
+function log(t){if(!dbg)return;if(!box){box=document.createElement("pre");box.style.cssText="position:fixed;left:8px;bottom:8px;z-index:99999;max-width:46vw;max-height:40vh;overflow:hidden;margin:0;padding:8px;background:#000c;color:#7f7;font:13px monospace;direction:ltr;pointer-events:none";document.body.appendChild(box)}box.textContent=(t+"\n"+box.textContent).slice(0,900)}
+addEventListener("click",function(e){clicked=Date.now();log("click "+(e.isTrusted?"real":"synth"))},true);
+["pointerdown","mousedown","touchstart"].forEach(function(n){addEventListener(n,function(e){var p=e.changedTouches?e.changedTouches[0]:e;if(!down||Date.now()-down.t>400)down={t:Date.now(),x:p.clientX,y:p.clientY,el:e.target};log(n+" "+Math.round(p.clientX)+","+Math.round(p.clientY))},true)});
+["pointerup","mouseup","touchend"].forEach(function(n){addEventListener(n,function(e){var p=e.changedTouches?e.changedTouches[0]:e,d=down,x=p.clientX,y=p.clientY;log(n+" "+Math.round(x)+","+Math.round(y));if(!d)return;down=null;var t0=Date.now();setTimeout(function(){if(clicked>=d.t&&clicked>=t0-400)return;var el=document.elementFromPoint(x,y)||d.el;if(el){log("synth click on "+(el.id||el.className||el.tagName));el.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y}))}},120)},true)});
+})();
+</script>
 </body>
 </html>
