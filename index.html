@@ -354,11 +354,12 @@ function sayBrowser(text,lang,w){try{const ss=window.speechSynthesis;if(!ss||!wi
  if(vs.length&&!v){sayNote(lang);return}
  ss.cancel();setTimeout(()=>{const u=new SpeechSynthesisUtterance(text);u.lang=lang;if(v)u.voice=v;u.onerror=()=>sayNote(lang);window._u=u;ss.speak(u);try{ss.resume()}catch(e){}},80)}catch(e){sayNote(lang)}}
 function sayChunks(t){const parts=t.split(/(?<=[.!?؟۔…\n])\s+/),out=[];let c="";for(const x of parts){if((c+" "+x).length>450&&c){out.push(c);c=x}else c=c?c+" "+x:x}if(c)out.push(c);return out.flatMap(x=>x.length<=1800?[x]:x.match(/.{1,1800}/g))}
+const TTSB=()=>window.BAYAN_API!==undefined?window.BAYAN_API:(/(^|\.)(vercel\.app|localhost)$/.test(location.hostname)?"":"https://albayan-library.vercel.app");
 let _sa=null,_sk=0;
 function srvStop(){_sk++;if(_sa){try{_sa.pause()}catch(e){}_sa=null}}
 function srvChunks(t){const o=[];t.split(/(?<=[.!?؟۔…\n,،])\s+/).forEach(x=>{while(x.length>180){let k=x.lastIndexOf(" ",180);if(k<60)k=180;o.push(x.slice(0,k).trim());x=x.slice(k).trim()}if(x)o.push(x)});return o}
 async function saySrv(text,lang){const tk=++_sk,l=lang.slice(0,2),parts=srvChunks(text);if(!parts.length)return;
- const get=i=>fetch(API+"/api/tts?l="+l+"&q="+encodeURIComponent(parts[i])).then(r=>{if(!r.ok)throw new Error("tts");return r.blob()}).then(b=>URL.createObjectURL(b));
+ const get=i=>fetch(TTSB()+"/api/tts?l="+l+"&q="+encodeURIComponent(parts[i])).then(r=>{if(!r.ok)throw new Error("tts");return r.blob()}).then(b=>URL.createObjectURL(b));
  try{let nx=get(0);for(let i=0;i<parts.length;i++){const u=await nx;if(tk!=_sk)return;if(i+1<parts.length)nx=get(i+1);await new Promise((ok,no)=>{const a=new Audio(u);_sa=a;a.onended=ok;a.onerror=()=>no(new Error("audio"));a.play().catch(no)})}}catch(e){if(tk==_sk)sayBrowser(text,lang)}}
 function say(text,lang){stopSay();text=(text||"").replace(/\s+/g," ").trim();if(!text)return;
  if(TT){TT.speak(sayChunks(text).map(x=>({text:x,language:lang.slice(0,2)}))).catch(e=>{if(e&&(e.code=="viewer_stopped"||e.code=="stopped"))return;sayBrowser(text,lang)});return}
