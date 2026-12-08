@@ -232,6 +232,11 @@ a.book:hover,a.book:focus-visible{transform:translateY(-6px)}
 .wall .hs b{font-size:1.9rem;padding:8px 20px;border-radius:16px}
 .wall .tb button,.wall .tb a{font-size:1.5rem;padding:12px 22px;min-height:64px}
 .wall .ghd button,.wall .ghd .gp{min-height:64px}.wall .ghd .gp b{font-size:1.1rem}
+.wall #pn,.wall #s-rooms,.wall #s-grades,.wall #s-books,.wall #rdr,.wall #sf,.wall #ghd,.wall #arv,.wall #qr,.wall #pdv,.wall #top{zoom:1.6}
+.wall #vw .vb{zoom:1.15}.wall #bLogin,.wall #bLoginS{zoom:2}
+.wall .hs b{font-size:2.4rem;padding:10px 26px}.wall .hs i{width:72px;height:72px}
+.wall .tb button,.wall .tb a{font-size:2rem;min-height:78px;padding:14px 28px}.wall .tb{gap:14px}
+.wall #pn{width:min(60vw,560px)}
 </style>
 </head>
 <body class="door">
@@ -822,6 +827,8 @@ vc.addEventListener("pointerdown",e=>{vd={x:e.clientX,y:e.clientY};vc.setPointer
 vc.addEventListener("pointermove",e=>{if(!vd||vk!="world"||flat)return;lon0-=(e.clientX-vd.x)*.4;lat0=Math.max(-70,Math.min(70,lat0+(e.clientY-vd.y)*.3));vd.x=e.clientX;vd.y=e.clientY});
 vc.addEventListener("pointerup",()=>vd=null);
 build();lay(true);
+
+if(WALL){const clamp=()=>{document.querySelectorAll("#tw .hs").forEach(h=>{h.style.marginLeft="";const r=h.getBoundingClientRect(),W=innerWidth;let d=0;if(r.left<8)d=8-r.left;else if(r.right>W-8)d=W-8-r.right;if(d)h.style.marginLeft=d+"px"})};new MutationObserver(()=>setTimeout(clamp,60)).observe(document.getElementById("tw"),{childList:true});addEventListener("resize",()=>setTimeout(clamp,100))}
 window.__bayan={go,openP,get cur(){return cur},setLang:l=>{lang=l;window.BL=l;build()}};
 })();
 
